@@ -1,32 +1,24 @@
-from medical_singularity.prompts import NODE_INSTRUCTIONS
-def test_seven_nodes_defined():
-    assert len(NODE_INSTRUCTIONS)==7
-from medical_singularity.prompts import (
-    SYSTEM_PROMPT,
-    NODE_INSTRUCTIONS,
-)
+from medical_singularity.prompts import NODE_INSTRUCTIONS, SYSTEM_PROMPT
 
 
-def test_system_prompt_exists():
-    assert isinstance(SYSTEM_PROMPT, str)
-    assert len(SYSTEM_PROMPT.strip()) > 0
+EXPECTED_NODES = {
+    "node1_evidence",
+    "node2_systems",
+    "node3_diagnostics",
+    "node4_therapeutics",
+    "node5_assessment",
+    "node6_communication",
+    "node7_future_trial",
+}
 
 
-def test_all_seven_nodes_exist():
-    expected_nodes = {
-        "node1_evidence",
-        "node2_systems",
-        "node3_diagnostics",
-        "node4_therapeutics",
-        "node5_assessment",
-        "node6_communication",
-        "node7_future_trial",
-    }
+def test_system_prompt_is_not_empty():
+    assert SYSTEM_PROMPT.strip()
 
-    assert set(NODE_INSTRUCTIONS.keys()) == expected_nodes
+
+def test_all_seven_nodes_are_defined():
+    assert set(NODE_INSTRUCTIONS) == EXPECTED_NODES
 
 
 def test_all_node_instructions_are_nonempty():
-    for instruction in NODE_INSTRUCTIONS.values():
-        assert isinstance(instruction, str)
-        assert len(instruction.strip()) > 0
+    assert all(text.strip() for text in NODE_INSTRUCTIONS.values())
