@@ -1,29 +1,111 @@
+import uuid
+
 import streamlit as st
-from uuid import uuid4
 from dotenv import load_dotenv
-from medical_singularity.graph import build_graph, run_first_two, resume
+
+from medical_singularity.graph import build_graph, resume, run_first_two
+
 load_dotenv()
-st.set_page_config(page_title="Medical Singularity AI", page_icon="🧬", layout="wide")
-st.markdown("""
-    style>html,body,[data-testid='stAppViewContainer']{direction:rtl} div[data-testid='stMarkdownContainer']{text-align:right} code,pre{direction:ltr;text-align:left}
-""", unsafe_allow_html=True)
-st.title("🧬 Medical Singularity AI")
-st.caption("سامانه آموزشی پزشکی هفت‌گرهی")
-if "graph" not in st.session_state: st.session_state.graph=build_graph()
-if "state" not in st.session_state: st.session_state.state=None
-if "thread" not in st.session_state: st.session_state.thread=None
-topic=st.text_input("موضوع پزشکی")
-if st.button("اجرای لایه‌های ۱ و ۲", disabled=not topic.strip()):
-    st.session_state.thread=str(uuid4())
-    with st.spinner("در حال اجرا..."): st.session_state.state=run_first_two(st.session_state.graph,topic,st.session_state.thread)
-s=st.session_state.state
-if s:
-    for title,key in [("لایه ۱","node1_evidence"),("لایه ۲","node2_systems")]:
-        with st.expander(title,expanded=True): st.markdown((s.get(key) or {}).get("content",""))
-    if st.button("ادامه لایه‌های ۳ تا ۷"):
-        with st.spinner("در حال ادامه..."): st.session_state.state=resume(st.session_state.graph,st.session_state.thread)
-        st.rerun()
-    s=st.session_state.state
-    for title,key in [("لایه ۳","node3_diagnostics"),("لایه ۴","node4_therapeutics"),("لایه ۵","node5_assessment"),("لایه ۶","node6_communication"),("لایه ۷","node7_future_trial")]:
-        if s.get(key):
-            with st.expander(title): st.markdown(s[key]["content"])
+
+st.set_page_config(
+ page_title="Medical Singularity AI",
+ page_icon="🧠",
+ layout="wide",
+)
+
+st.markdown(
+    """
+    &lt;style&gt;
+    html, body, [data-testid="stAppViewContainer"] {
+        direction: rtl;
+        text-align: right;
+    }
+    div[data-testid="stMarkdownContainer"] {
+        text-align: right;
+    }
+    code, pre {
+        direction: ltr;
+        text-align: left;
+    }
+    &lt;/style&gt;
+    """,
+ unsafe_allow_html=True,
+)
+
+st.title("🧠 The Medical Singularity AI")
+st.caption("سامانه آموزشی پزشکی مبتنی بر گردش‌کار هفت‌لایه")
+
+if "graph" not in st.session_state:
+ st.session_state.graph = build_graph()
+if "thread_id" not in st.session_state:
+ st.session_state.thread_id = None
+if "result" not in st.session_state:
+ st.session_state.result = None
+if "completed" not in st.session_state:
+ st.session_state.completed = False
+
+topic = st.text_input(
+    "موضوع پزشکی را وارد کنید:",
+ placeholder="مثلاً: دیابت نوع ۲",
+)
+
+if st.button("اجرای لایه‌های ۱ و ۲", type="primary", disabled=not topic.strip()):
+ st.session_state.thread_id = str(uuid.uuid4())
+ st.session_state.completed = False
+    try:
+        with st.spinner("در حال اجرای لایه‌های ۱ و ۲..."):
+ st.session_state.result = run_first_two(
+ st.session_state.graph,
+ topic.strip(),
+ st.session_state.thread_id,
+            )
+ st.success("لایه‌های ۱ و ۲ اجرا شدند.")
+    except Exception as exc:
+ st.error(f"خطا در اجرای گردش‌کار: {exc}")
+
+result = st.session_state.result
+
+if result:
+    for title, key in [
+        ("لایه اول — شواهد و اقتصاد سلامت", "node1_evidence"),
+        ("لایه دوم — زیست‌شناسی سیستمی", "node2_systems"),
+    ]:
+ st.divider()
+ st.subheader(title)
+ st.markdown((result.get(key) or {}).get("content", "خروجی موجود نیست."))
+
+    if not st.session_state.completed:
+ st.info("گردش‌کار پس از لایه دوم متوقف شده است.")
+        if st.button("ادامه لایه‌های ۳ تا ۷"):
+            try:
+                with st.spinner("در حال اجرای لایه‌های ۳ تا ۷..."):
+ st.session_state.result = resume(
+ st.session_state.graph,
+ st.session_state.thread_id,
+                    )
+ st.session_state.completed = True
+ st.rerun()
+            except Exception as exc:
+ st.error(f"خطا در ادامه گردش‌کار: {exc}")
+
+    if st.session_state.completed:
+        for title, key in [
+            ("لایه سوم — تشخیص", "node3_diagnostics"),
+            ("لایه چهارم — درمان", "node4_therapeutics"),
+            ("لایه پنجم — آزمون", "node5_assessment"),
+            ("لایه ششم — ارتباط و ایمنی", "node6_communication"),
+            ("لایه هفتم — طراحی مطالعه", "node7_future_trial"),
+        ]:
+ st.divider()
+ st.subheader(title)
+ st.markdown(
+                (st.session_state.result.get(key) or {}).get(
+                    "content", "خروجی موجود نیست."
+                )
+            )
+
+st.divider()
+st.caption(
+    "این ابزار برای آموزش پزشکی طراحی شده و جایگزین قضاوت بالینی، "
+    "تشخیص بیمار یا گایدلاین‌های معتبر نیست."
+)
