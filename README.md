@@ -1,125 +1,59 @@
 # Medical Singularity AI
-Seven-node Persian-first medical education workflow using LangGraph, FastAPI and Streamlit.
-## Nodes
-1. Evidence and Health Economics
-2. Systems Biology and Hypothetical Boardroom
-3. Bayesian Bedside and AI Diagnostics
-4. Therapeutics and Choosing Wisely
-5. Assessment: exactly 50 flashcards, 50 MCQs, 5 vignettes
-6. M&M and SPIKES
-7. Future Trial Design
-The graph pauses after Node 2 and resumes Nodes 3–7. SQLite checkpointing is enabled.
-## Run
+
+سامانه آموزشی پزشکی فارسی‌محور با گردش‌کار هفت‌لایه مبتنی بر LangGraph، Streamlit و FastAPI.
+
+## قابلیت‌ها
+
+1. شواهد بالینی و اقتصاد سلامت
+2. زیست‌شناسی سیستمی و مناظره آموزشی فرضی
+3. تشخیص بالینی و استدلال بیزی
+4. درمان و Choosing Wisely
+5. فلش‌کارت، سؤالات چندگزینه‌ای و سناریوهای بالینی
+6. خطاهای پزشکی، M&M و ارتباط مبتنی بر SPIKES
+7. طراحی پیشنهادی کارآزمایی بالینی
+
+گردش‌کار پس از لایه دوم متوقف می‌شود و با همان شناسه اجرا از لایه سوم ادامه پیدا می‌کند. وضعیت اجرا در SQLite ذخیره می‌شود.
+
+## نصب و اجرا
+
+Python 3.11 یا جدیدتر پیشنهاد می‌شود.
+
+```bash
 python -m venv .venv
+# Windows:
+.venv\\Scripts\\activate
+# macOS / Linux:
+source .venv/bin/activate
+
 pip install -r requirements.txt
-Copy .env.example to .env, set OPENAI_API_KEY, then run: streamlit run app.py
-API: uvicorn medical_singularity.api:app --reload
-Educational use only; not for patient-specific diagnosis or treatment. Never fabricate citations, guideline classes, LOE, trial outcomes, NNT, NNH, LR, QALY or ICER. Simulated institutional perspectives are hypothetical.
-import streamlit as st
-import uuid
+```
 
-from medical_singularity.graph import (
-    build_graph,
-    run_first_two,
-    resume,
-)
+فایل `.env.example` را به `.env` کپی کنید و کلید API خود را در `OPENAI_API_KEY` قرار دهید.
 
-st.set_page_config(
-    page_title="Medical Singularity AI",
-    page_icon="🧠",
-    layout="wide",
-)
+اجرای رابط کاربری:
 
-st.markdown("""
-<style>
-html, body, [data-testid="stAppViewContainer"] {
-    direction: rtl;
-    text-align: right;
-}
-</style>
-""", unsafe_allow_html=True)
+```bash
+streamlit run app.py
+```
 
-st.title("🧠 The Medical Singularity AI")
-st.caption("سامانه آموزشی پزشکی مبتنی بر گردش‌کار هفت‌لایه")
+اجرای API:
 
-if "thread_id" not in st.session_state:
-    st.session_state.thread_id = str(uuid.uuid4())
+```bash
+uvicorn medical_singularity.api:app --reload
+```
 
-if "result" not in st.session_state:
-    st.session_state.result = None
+مستندات API پس از اجرا در `/docs` در دسترس است.
 
-topic = st.text_input(
-    "موضوع پزشکی را وارد کنید:",
-    placeholder="مثلاً: دیابت نوع ۲"
-)
+## اجرای تست‌ها
 
-if st.button("اجرای لایه‌های ۱ و ۲", type="primary"):
-    if not topic.strip():
-        st.warning("ابتدا موضوع پزشکی را وارد کنید.")
-    else:
-        with st.spinner("در حال اجرای لایه‌های اول و دوم..."):
-            try:
-                graph = build_graph()
-                st.session_state.thread_id = str(uuid.uuid4())
-                st.session_state.result = run_first_two(
-                    graph,
-                    topic.strip(),
-                    st.session_state.thread_id,
-                )
-                st.success("لایه‌های ۱ و ۲ اجرا شدند.")
-            except Exception as exc:
-                st.error(f"خطا در اجرا: {exc}")
+```bash
+pytest -q
+```
 
-result = st.session_state.result
+## محدودیت‌ها و ایمنی
 
-if result:
-    st.divider()
-    st.subheader("لایه اول — شواهد و اقتصاد سلامت")
-    st.markdown(
-        result.get("node1_evidence", {}).get(
-            "content", "خروجی موجود نیست."
-        )
-    )
-
-    st.divider()
-    st.subheader("لایه دوم — زیست‌شناسی سیستمی")
-    st.markdown(
-        result.get("node2_systems", {}).get(
-            "content", "خروجی موجود نیست."
-        )
-    )
-
-    st.info("گردش‌کار پس از لایه دوم متوقف شده است.")
-
-    if st.button("ادامه لایه‌های ۳ تا ۷"):
-        with st.spinner("در حال اجرای لایه‌های ۳ تا ۷..."):
-            try:
-                graph = build_graph()
-                st.session_state.result = resume(
-                    graph,
-                    st.session_state.thread_id,
-                )
-                st.success("اجرای لایه‌های ۳ تا ۷ کامل شد.")
-                st.rerun()
-            except Exception as exc:
-                st.error(f"خطا در ادامه اجرا: {exc}")
-
-    result = st.session_state.result
-
-    for key, title in [
-        ("node3_diagnostics", "لایه سوم — تشخیص"),
-        ("node4_therapeutics", "لایه چهارم — درمان"),
-        ("node5_assessment", "لایه پنجم — آزمون"),
-        ("node6_communication", "لایه ششم — ارتباط و ایمنی"),
-        ("node7_future_trial", "لایه هفتم — طراحی مطالعه"),
-    ]:
-        if result.get(key):
-            st.divider()
-            st.subheader(title)
-            st.markdown(result[key].get("content", ""))
-
-st.divider()
-st.caption(
-    "این ابزار برای آموزش پزشکی طراحی شده و جایگزین "
-    "قضاوت بالینی یا گایدلاین‌های معتبر نیست."
-)
+- این پروژه ابزار آموزشی است و برای تشخیص یا درمان مستقل بیمار طراحی نشده است.
+- خروجی مدل زبانی باید با منابع معتبر و قضاوت بالینی بررسی شود.
+- سیستم نباید رفرنس، توصیه گایدلاین، سطح شواهد، نتایج کارآزمایی یا شاخص‌هایی مانند NNT/NNH/LR/QALY/ICER را جعل کند.
+- مناظره‌های چندتخصصی، شبیه‌سازی آموزشی هستند و نظر واقعی متخصصان نیستند.
+- در نسخه فعلی، اتصال پژوهش زنده به پایگاه‌های علمی هنوز پیاده‌سازی نشده است.
